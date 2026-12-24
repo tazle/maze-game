@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Maze</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="tools">
+    <button id="previous" aria-label="Previous level" title="Previous level"><svg viewBox="0 0 24 24"><path d="M6 12 17 5V19z"/></svg></button>
+    <output id="level" aria-label="Level"></output>
+    <button id="skip" aria-label="Next level" title="Next level"><svg viewBox="0 0 24 24"><path d="M18 12 7 19V5z"/></svg></button>
+  </div>
+  <div class="tools">
+    <button id="hint" aria-label="Show hint" title="Hint (H)"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.300A7 7 0 0 0 12 2zM8 19h8v3H8z"/></svg></button>
+    <button id="trail" aria-label="Show trail" title="Trail (T)"><svg viewBox="0 0 24 24"><circle cx="4" cy="19" r="2.500"/><circle cx="11" cy="19" r="2.500"/><circle cx="11" cy="12" r="2.500"/><circle cx="18" cy="12" r="2.500"/><circle cx="18" cy="5" r="2.500"/></svg></button>
+    <button id="sound" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8q4 4 0 8M19 5q6 7 0 14" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button id="restart" aria-label="Restart level" title="Restart level"><svg viewBox="0 0 24 24"><path d="M17 7A7 7 0 1 0 19 13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 2V10H12z"/></svg></button>
+  </div>
+</header>
+<main>
+  <canvas id="maze" role="img" aria-label="Maze"></canvas>
+  <button id="next" aria-label="Next maze" hidden><svg viewBox="0 0 24 24"><path d="M20 12 11 20V15H4V9h7V4z"/></svg></button>
+</main>
+<div id="dpad" role="group" aria-label="Direction pad">
+  <div data-dir="up"><svg viewBox="0 0 24 24"><path d="M12 4 21 17H3z"/></svg></div>
+  <div data-dir="left"><svg viewBox="0 0 24 24"><path d="M4 12 17 3V21z"/></svg></div>
+  <div data-dir="right"><svg viewBox="0 0 24 24"><path d="M20 12 7 21V3z"/></svg></div>
+  <div data-dir="down"><svg viewBox="0 0 24 24"><path d="M12 20 3 7H21z"/></svg></div>
+</div>
+<script src="maze.js"></script>
+<script src="input.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
