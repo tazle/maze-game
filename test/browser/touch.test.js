@@ -31,6 +31,14 @@ test('quick double taps act twice and never zoom', async () => {
   assert.deepEqual(await page.eval('[unprevented, visualViewport.scale]'), [0, 1]);
 });
 
+test('version shows the build commit and current zoom', async () => {
+  await page.setMobile(390, 844);
+  await page.sleep(100);
+  const text = await page.eval('document.getElementById("version").textContent');
+  assert.match(text, /^([0-9a-f]{7}\+?|dev)\n1\.00x 390\/\d+$/);
+  await page.screenshot('version');
+});
+
 test('biggest maze fits a small landscape phone', async () => {
   await page.resize(780, 360);
   await page.eval('goToLevel(24)');

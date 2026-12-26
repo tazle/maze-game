@@ -318,6 +318,17 @@ function draw(now) {
   }
 }
 
+// Which build this is, and what the browser says about zoom: pinch zoom changes the scale,
+// page zoom changes the first width.
+function renderVersion() {
+  const scale = window.visualViewport ? visualViewport.scale.toFixed(2) : '?';
+  $('version').textContent = `${$('version').dataset.commit}\n${scale}x ${innerWidth}/${screen.width}`;
+}
+addEventListener('resize', renderVersion);
+addEventListener('pageshow', renderVersion);
+if (window.visualViewport) visualViewport.addEventListener('resize', renderVersion);
+renderVersion();
+
 function frame(now) {
   input.update(now);
   draw(now);
