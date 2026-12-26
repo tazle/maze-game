@@ -83,6 +83,20 @@ test('hint shows the next 10 steps and shrinks when followed', async () => {
   assert.equal(await page.eval('hint.length'), 9);
 });
 
+test('hint can be toggled off, and is off again once followed to the end', async () => {
+  const pressed = () => page.eval('document.getElementById("hint").getAttribute("aria-pressed")');
+  await page.eval('goToLevel(14)');
+  assert.equal(await pressed(), 'false');
+  await page.click('#hint');
+  assert.equal(await pressed(), 'true');
+  await page.click('#hint');
+  assert.deepEqual(await page.eval('[hint.length, document.querySelectorAll(".wanted").length]'), [0, 0]);
+  assert.equal(await pressed(), 'false');
+  await page.key('KeyH');
+  for (const dir of (await pathToGoal()).slice(0, 10)) await page.key(KEYS[dir]);
+  assert.equal(await pressed(), 'false');
+});
+
 test('trail turned on late still shows the earlier path', async () => {
   const route = await pathToGoal();
   await page.key(KEYS[route[0]]);

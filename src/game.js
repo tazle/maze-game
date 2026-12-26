@@ -105,6 +105,7 @@ function move(dir, isRepeat) {
 function win() {
   wonAt = performance.now();
   hint = [];
+  renderHintedKey();
   input.reset();
   [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.25, 0.12 + i * 0.12, 0.09));
   if (!reducedMotion.matches) {
@@ -120,10 +121,14 @@ function confirmNext() {
   if (wonAt !== null && performance.now() - wonAt > WIN_PAUSE_MS) goToLevel(settings.level + 1);
 }
 
-function showHint() {
+function toggleHint() {
   if (wonAt !== null) return;
-  hint = findPath(maze, player, maze.goal).slice(0, HINT_STEPS);
-  beep(660, 0.12);
+  if (hint.length) {
+    hint = [];
+  } else {
+    hint = findPath(maze, player, maze.goal).slice(0, HINT_STEPS);
+    beep(660, 0.12);
+  }
   renderHintedKey();
 }
 
@@ -140,7 +145,7 @@ function goToLevel(level) {
 }
 
 const actions = {
-  hint: showHint,
+  hint: toggleHint,
   trail: () => toggle('trail'),
   sound: () => toggle('sound'),
   previous: () => goToLevel(settings.level - 1),
@@ -166,6 +171,7 @@ const padButtons = Object.fromEntries(
 
 // Pulse the arrow that follows the hint, if the next hinted tile is adjacent.
 function renderHintedKey() {
+  $('hint').setAttribute('aria-pressed', hint.length > 0);
   const next = hint[0];
   const wanted = next && Math.abs(next.x - player.x) + Math.abs(next.y - player.y) === 1 ? next.dir : null;
   for (const [dir, el] of Object.entries(padButtons)) el.classList.toggle('wanted', dir === wanted);
