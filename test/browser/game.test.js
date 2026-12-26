@@ -91,6 +91,25 @@ test('trail turned on late still shows the earlier path', async () => {
   assert.equal(await page.eval('settings.trail && visited.size'), 3);
 });
 
+test('trail dot appears only after the character has arrived', async () => {
+  const [dir] = await pathToGoal();
+  // Draw at fixed times and count the trail dots.
+  const dots = await page.eval(`(() => {
+    settings.trail = true;
+    const drawn = [];
+    const { arc } = ctx;
+    ctx.arc = function (x, y, r, ...rest) { drawn.push(ctx.fillStyle); arc.call(this, x, y, r, ...rest); };
+    const count = (now) => { drawn.length = 0; draw(now); return drawn.filter((color) => color === '#f783ac').length; };
+    const before = count(performance.now());
+    move('${dir}', false);
+    const { start } = motion;
+    const result = [before, count(start + 1), count(start + STEP_ANIM_MS - 1), count(start + STEP_ANIM_MS)];
+    ctx.arc = arc;
+    return result;
+  })()`);
+  assert.deepEqual(dots, [1, 1, 1, 2]);
+});
+
 test('level and settings survive a reload', async () => {
   await page.click('#skip');
   await page.click('#trail');

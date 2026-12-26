@@ -25,7 +25,8 @@ let player; // {x, y}
 let facing;
 let motion; // {type: 'step' | 'bump', dir, start}
 let visited; // Map tile index -> {x, y}
-let route; // tiles from start to player
+let trail; // [{x, y, onRoute}] for the current position
+let previousTrail; // shown until the character has slid to its new tile
 let hint; // remaining hinted tiles
 let wonAt; // timestamp or null
 let confetti;
@@ -61,6 +62,7 @@ function startLevel() {
   facing = null;
   motion = null;
   visited = new Map();
+  trail = [];
   hint = [];
   wonAt = null;
   confetti = [];
@@ -70,7 +72,9 @@ function startLevel() {
 
 function arrive() {
   visited.set(player.y * maze.w + player.x, { ...player });
-  route = [maze.start, ...findPath(maze, maze.start, player)];
+  const route = new Set([maze.start, ...findPath(maze, maze.start, player)].map((p) => p.y * maze.w + p.x));
+  previousTrail = trail;
+  trail = [...visited].map(([index, p]) => ({ ...p, onRoute: route.has(index) }));
   const reached = hint.findIndex((t) => t.x === player.x && t.y === player.y);
   if (reached >= 0) hint.splice(0, reached + 1);
   renderHintedKey();
@@ -268,14 +272,13 @@ function draw(now) {
     }
   }
 
+  const offset = playerOffset(now); // also ends a finished motion
   if (settings.trail) {
     // Current route is strong, explored dead ends are faint.
-    const onRoute = new Set(route.map((p) => p.y * maze.w + p.x));
-    for (const [index, p] of visited) {
-      const strong = onRoute.has(index);
-      ctx.fillStyle = strong ? '#f783ac' : '#e6d9d3';
+    for (const p of motion && motion.type === 'step' ? previousTrail : trail) {
+      ctx.fillStyle = p.onRoute ? '#f783ac' : '#e6d9d3';
       ctx.beginPath();
-      ctx.arc(...center(p), s * (strong ? 0.2 : 0.13), 0, Math.PI * 2);
+      ctx.arc(...center(p), s * (p.onRoute ? 0.2 : 0.13), 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -287,7 +290,6 @@ function draw(now) {
     drawArrow(...center(tile), s * 0.9, tile.dir);
   }
 
-  const offset = playerOffset(now);
   drawPlayer(...center({ x: player.x + offset.x, y: player.y + offset.y }), s);
 
   if (wonAt !== null) {
