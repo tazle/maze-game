@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node build.js",
-    "test": "node --test"
+    "test": "node --test test/maze.test.js",
+    "test:browser": "node build.js && node --test test/browser/game.test.js"
   }
 }
