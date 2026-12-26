@@ -7,3 +7,5 @@ on Mac, and in Safari on iOS.
 
 - Is the d-pad seen as standard buttons 12-15, axes 0/1, or a hat on axis 9?
 - Does the pad work from `file://`, or is https needed?
+
+Cases: G in `test/MANUAL.md`.
