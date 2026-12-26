@@ -134,6 +134,33 @@ function createInput({ onDir, onAction, onHeldChange }) {
     element.addEventListener('pointercancel', end);
   }
 
+  // iOS Safari zooms on a double tap in spite of touch-action, so cancel its touch handling
+  // altogether. That also cancels clicks, so buttons are clicked by hand.
+  // Pointer events, which the d-pad uses, are not affected.
+  const buttonAt = (touch) => {
+    const hit = document.elementFromPoint(touch.clientX, touch.clientY);
+    return hit && hit.closest('button');
+  };
+  const touchedButtons = new Map(); // touch identifier -> button
+  document.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    for (const touch of e.changedTouches) touchedButtons.set(touch.identifier, buttonAt(touch));
+  }, { passive: false });
+  document.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    for (const touch of e.changedTouches) {
+      const button = touchedButtons.get(touch.identifier);
+      touchedButtons.delete(touch.identifier);
+      if (button && button === buttonAt(touch)) button.click();
+    }
+  }, { passive: false });
+  document.addEventListener('touchcancel', (e) => {
+    for (const touch of e.changedTouches) touchedButtons.delete(touch.identifier);
+  });
+  for (const type of ['gesturestart', 'dblclick']) { // gesturestart: Safari's pinch
+    document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+  }
+
   function update(now) {
     pollPads();
     if (held.length && now >= nextRepeat) {

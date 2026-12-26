@@ -34,12 +34,18 @@ let confetti;
 // --- Sound -------------------------------------------------------------
 
 let audio;
-function beep(freq, duration = 0.08, delay = 0, volume = 0.06) {
-  if (!settings.sound) return;
+function wakeAudio() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return;
+  if (!settings.sound || !AudioCtx) return false;
   audio = audio || new AudioCtx();
   if (audio.state !== 'running') audio.resume().catch(() => {});
+  return true;
+}
+// iOS allows sound to start only when a finger lifts, not when it lands.
+addEventListener('touchend', wakeAudio);
+
+function beep(freq, duration = 0.08, delay = 0, volume = 0.06) {
+  if (!wakeAudio()) return;
   const osc = audio.createOscillator();
   const gain = audio.createGain();
   const t = audio.currentTime + delay;

@@ -23,6 +23,8 @@ Log each run at the bottom.
 
 - T1: Slide the thumb between arrows without lifting. Direction follows.
 - T2: No scrolling, zooming, text selection or callouts while playing.
+- T4: iOS Safari: tap arrows and buttons fast, also two at once. The page never zooms.
+- T5: iOS Safari: sound works using only the on-screen d-pad (silent switch off).
 - T3: Rotate the device mid-level. Progress stays and the maze still fits.
 
 ## With a child (C)

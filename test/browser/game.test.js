@@ -162,6 +162,25 @@ test('on-screen d-pad moves, portrait layout', async () => {
   await page.screenshot('portrait');
 });
 
+test('quick double taps act twice and never zoom', async () => {
+  await page.setMobile(390, 844);
+  await page.eval('goToLevel(17)');
+  await page.eval(`window.unprevented = 0;
+    for (const type of ['touchstart', 'touchend']) addEventListener(type, (e) => { if (!e.defaultPrevented) unprevented++; });`);
+  const [dir] = await pathToGoal(); // starts with a straight
+  await page.tap(`[data-dir="${dir}"]`);
+  await page.tap(`[data-dir="${dir}"]`);
+  assert.equal(await steps(), 2);
+  await page.tap('#trail');
+  assert.equal(await page.eval('settings.trail'), true);
+  await page.tap('#skip');
+  await page.tap('#skip');
+  assert.equal(await level(), 19);
+  await page.sleep(400);
+  assert.equal(await level(), 19); // no late duplicate clicks
+  assert.deepEqual(await page.eval('[unprevented, visualViewport.scale]'), [0, 1]);
+});
+
 test('biggest maze fits a small landscape phone', async () => {
   await page.resize(780, 360);
   await page.eval('goToLevel(24)');
