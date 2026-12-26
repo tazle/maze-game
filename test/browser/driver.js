@@ -21,11 +21,13 @@ function findBrowser() {
 function buildShim() {
   const shim = path.join(TMP, 'vmm-shim.dylib');
   if (fs.existsSync(shim)) return shim;
+  const partial = `${shim}.${process.pid}`; // test files run in parallel
   const dev = '/Applications/Xcode.app/Contents/Developer';
   execFileSync(`${dev}/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang`, [
     '-isysroot', `${dev}/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk`,
-    '-dynamiclib', '-o', shim, path.join(ROOT, 'tools', 'vmm-shim.c'),
+    '-dynamiclib', '-o', partial, path.join(ROOT, 'tools', 'vmm-shim.c'),
   ], { env: { ...process.env, TMPDIR: TMP } });
+  fs.renameSync(partial, shim);
   return shim;
 }
 

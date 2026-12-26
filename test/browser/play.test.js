@@ -1,35 +1,6 @@
-// Plays the built dist/maze.html. Screenshots go to .tmp/shots/ for a human look.
-const { test, before, after, beforeEach, afterEach } = require('node:test');
+const { test } = require('node:test');
 const assert = require('node:assert');
-const path = require('node:path');
-const { launch, ROOT } = require('./driver.js');
-
-const KEYS = { up: 'ArrowUp', right: 'ArrowRight', down: 'ArrowDown', left: 'ArrowLeft' };
-const PAD_BUTTON = { up: 12, down: 13, left: 14, right: 15 };
-const HAT = { up: -1, right: -3 / 7, down: 1 / 7, left: 5 / 7 };
-
-let page;
-before(async () => { page = await launch(path.join(ROOT, 'dist', 'maze.html')); });
-after(() => page?.close());
-beforeEach(async () => {
-  await page.resize(1100, 750);
-  await page.eval('localStorage.clear()');
-  await page.reload();
-});
-afterEach(() => assert.deepEqual(page.errors.splice(0), []));
-
-const pathToGoal = () => page.eval('findPath(maze, player, maze.goal).map((t) => t.dir)');
-const position = () => page.eval('[player.x, player.y]');
-const steps = () => page.eval('visited.size - 1'); // only valid when never backtracking
-const level = () => page.eval('Number(document.getElementById("level").textContent)');
-const won = () => page.eval('!document.getElementById("next").hidden');
-async function solve() {
-  for (const dir of await pathToGoal()) await page.key(KEYS[dir]);
-}
-const setPad = (mapping, axes, button = -1) => page.eval(`navigator.getGamepads = () => [{
-  index: 0, connected: true, mapping: '${mapping}', axes: ${JSON.stringify(axes)},
-  buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === ${button} })),
-}]`);
+const { page, KEYS, pathToGoal, position, steps, level, won, solve } = require('./game.js');
 
 test('arrow keys solve a level, and a new press opens the next one', async () => {
   await page.screenshot('level-1');
@@ -132,63 +103,4 @@ test('level and settings survive a reload', async () => {
   assert.deepEqual(await page.eval('[settings.level, settings.trail, settings.sound]'), [2, true, false]);
   await page.click('#previous');
   assert.equal(await level(), 1);
-});
-
-for (const [name, press, release] of [
-  ['standard d-pad buttons', (d) => setPad('standard', [0, 0, 0, 0], PAD_BUTTON[d]), () => setPad('standard', [0, 0, 0, 0])],
-  ['hat on axis 9', (d) => setPad('', [0, 0, 0, 0, 0, 0, 0, 0, 0, HAT[d]]), () => setPad('', [0, 0, 0, 0, 0, 0, 0, 0, 0, 9 / 7])],
-  ['axes 0/1', (d) => setPad('', { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[d]), () => setPad('', [0, 0])],
-]) {
-  test(`gamepad solves level 3: ${name}`, async () => {
-    await page.eval('goToLevel(3)');
-    await release();
-    for (const dir of await pathToGoal()) {
-      await press(dir);
-      await page.sleep(60);
-      await release();
-      await page.sleep(60);
-    }
-    assert.equal(await won(), true);
-  });
-}
-
-test('on-screen d-pad moves, portrait layout', async () => {
-  await page.resize(390, 844);
-  await page.eval('goToLevel(17)');
-  const [dir] = await pathToGoal();
-  await page.click(`[data-dir="${dir}"]`);
-  assert.equal(await steps(), 1);
-  await page.sleep(200);
-  await page.screenshot('portrait');
-});
-
-test('quick double taps act twice and never zoom', async () => {
-  await page.setMobile(390, 844);
-  await page.eval('goToLevel(17)');
-  await page.eval(`window.unprevented = 0;
-    for (const type of ['touchstart', 'touchend']) addEventListener(type, (e) => { if (!e.defaultPrevented) unprevented++; });`);
-  const [dir] = await pathToGoal(); // starts with a straight
-  await page.tap(`[data-dir="${dir}"]`);
-  await page.tap(`[data-dir="${dir}"]`);
-  assert.equal(await steps(), 2);
-  await page.tap('#trail');
-  assert.equal(await page.eval('settings.trail'), true);
-  await page.tap('#skip');
-  await page.tap('#skip');
-  assert.equal(await level(), 19);
-  await page.sleep(400);
-  assert.equal(await level(), 19); // no late duplicate clicks
-  assert.deepEqual(await page.eval('[unprevented, visualViewport.scale]'), [0, 1]);
-});
-
-test('biggest maze fits a small landscape phone', async () => {
-  await page.resize(780, 360);
-  await page.eval('goToLevel(24)');
-  await page.sleep(100);
-  await page.screenshot('phone-landscape');
-  assert.equal(await page.eval('document.documentElement.scrollHeight <= innerHeight'), true);
-  assert.equal(await page.eval(`[...document.querySelectorAll('button:not([hidden]), [data-dir]')].every((el) => {
-    const r = el.getBoundingClientRect();
-    return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
-  })`), true);
 });

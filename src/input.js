@@ -142,7 +142,25 @@ function createInput({ onDir, onAction, onHeldChange }) {
     return hit && hit.closest('button');
   };
   const touchedButtons = new Map(); // touch identifier -> button
+
+  // Safari can restore an old zoom level, even on reload. Rewriting the viewport tag makes it
+  // apply the limits again. Should that fail, pinching is left enabled so the user can get out.
+  const isZoomed = () => Boolean(window.visualViewport) && visualViewport.scale > 1.01;
+  const viewport = document.querySelector('meta[name="viewport"]');
+  const viewportContent = viewport.content;
+  function checkZoom() {
+    document.documentElement.classList.toggle('zoomed', isZoomed());
+    if (!isZoomed()) return;
+    viewport.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1.01';
+    setTimeout(() => { viewport.content = viewportContent; }, 50);
+  }
+  for (const type of ['load', 'pageshow', 'orientationchange']) addEventListener(type, () => setTimeout(checkZoom, 100));
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => {
+    if (isZoomed() !== document.documentElement.classList.contains('zoomed')) checkZoom();
+  });
+
   document.addEventListener('touchstart', (e) => {
+    if (isZoomed() && e.touches.length > 1) return; // pinch
     e.preventDefault();
     for (const touch of e.changedTouches) touchedButtons.set(touch.identifier, buttonAt(touch));
   }, { passive: false });
@@ -158,7 +176,7 @@ function createInput({ onDir, onAction, onHeldChange }) {
     for (const touch of e.changedTouches) touchedButtons.delete(touch.identifier);
   });
   for (const type of ['gesturestart', 'dblclick']) { // gesturestart: Safari's pinch
-    document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+    document.addEventListener(type, (e) => { if (!isZoomed()) e.preventDefault(); }, { passive: false });
   }
 
   function update(now) {
