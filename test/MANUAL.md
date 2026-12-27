@@ -29,6 +29,8 @@ Log each run at the bottom.
 - T5: iOS Safari: sound works using only the on-screen d-pad (silent switch off).
 - T7: Full screen on Mac and iPad: enter, play with keys and touch, leave. On iPhone the button may
   be missing; adding the page to the Home Screen gives the same.
+- T8: iPhone / iPad: Share → Add to Home Screen. The icon is the smiling face, it opens without
+  Safari's bars, and works in flight mode after the first launch.
 - T3: Rotate the device mid-level. Progress stays and the maze still fits.
 
 ## With a child (C)

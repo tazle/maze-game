@@ -2,7 +2,7 @@
 
 Status: in progress
 
-Every push to main runs `npm test` and publishes `dist/maze.html` as `index.html`
+Every push to main runs `npm test` and publishes `dist/site/`
 (`.github/workflows/pages.yml`). Browser tests are not run there.
 
 - [x] Workflow

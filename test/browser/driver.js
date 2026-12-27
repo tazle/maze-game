@@ -31,7 +31,7 @@ function buildShim() {
   return shim;
 }
 
-async function launch(file) {
+async function launch(fileOrUrl) {
   fs.mkdirSync(path.join(TMP, 'home'), { recursive: true });
   fs.mkdirSync(SHOTS, { recursive: true });
   const profile = fs.mkdtempSync(path.join(TMP, 'p-'));
@@ -40,7 +40,7 @@ async function launch(file) {
   // Single process: srt denies the Mach registration that child processes need.
   const browser = spawn(findBrowser(), [
     '--single-process', '--no-sandbox', '--disable-gpu', '--mute-audio',
-    `--user-data-dir=${profile}`, '--remote-debugging-port=0', `file://${file}`,
+    `--user-data-dir=${profile}`, '--remote-debugging-port=0', fileOrUrl.includes('://') ? fileOrUrl : `file://${fileOrUrl}`,
   ], { env, stdio: ['ignore', 'ignore', 'pipe'] });
 
   const port = await new Promise((resolve, reject) => {
@@ -88,6 +88,7 @@ async function launch(file) {
   await send('Page.enable');
 
   const page = {
+    send,
     errors,
     sleep,
     async eval(expression) {

@@ -34,4 +34,5 @@ A calm maze game that teaches young kids to use cursor keys and a d-pad.
 
 - Targets: browser, iOS, Mac. One web codebase, with thin webview shells for the apps.
 - Input: keyboard, USB / Bluetooth d-pad, touch.
-- Ships as a single HTML file. No runtime dependencies, works offline.
+- Ships as a single HTML file. No runtime dependencies, works offline. The hosted version can be
+  installed as a web app.
