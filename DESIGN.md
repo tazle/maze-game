@@ -21,6 +21,7 @@ A calm maze game that teaches young kids to use cursor keys and a d-pad.
 - Hint: arrows for the next 10 steps. Each arrow is the key to press.
 - Trail: shows the current route strongly and explored dead ends faintly. Can be switched on
   or off at any time, because the path is always recorded.
+  Always shown after a win.
 
 ## Look and sound
 

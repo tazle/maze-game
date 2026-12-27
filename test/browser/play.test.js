@@ -208,6 +208,30 @@ test('faces in all directions and moods, for a human look', async () => {
   await page.screenshot('faces');
 });
 
+test('the win shows the trail even when it is off', async () => {
+  await page.eval('goToLevel(9)');
+  await page.key('KeyE');
+  const dots = () => page.eval(`(() => {
+    let count = 0;
+    const { arc } = ctx;
+    ctx.arc = function (...args) { if (ctx.fillStyle === '#f783ac') count++; arc.apply(this, args); };
+    draw(performance.now() + 1000);
+    ctx.arc = arc;
+    return count;
+  })()`);
+  const route = await pathToGoal();
+  for (const dir of route.slice(0, -1)) await page.key(KEYS[dir]);
+  assert.equal(await dots(), 0);
+  await page.key(KEYS[route.at(-1)]);
+  assert.equal(await dots(), route.length + 1);
+  assert.equal(await page.eval('settings.trail'), false);
+  await page.sleep(300);
+  await page.screenshot('win-reveal');
+  await page.sleep(800);
+  await page.key('ArrowUp');
+  assert.equal(await dots(), 0); // next level starts without it
+});
+
 test('level and settings survive a reload', async () => {
   await page.click('#skip');
   await page.click('#trail');

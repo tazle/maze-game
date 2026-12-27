@@ -9,4 +9,4 @@ visible from the start. The maze's outer size is visible.
 
 - Seen blocks are tracked even when the mode is off, so it can be switched at any time.
 - Hints still work and show arrows over unseen blocks.
-- Winning uncovers the whole maze.
+- Winning uncovers the whole maze and shows the trail.

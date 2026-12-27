@@ -356,7 +356,7 @@ function draw(now) {
       ctx.fillRect(ox + x * s, oy + y * s, s, s);
     }
   }
-  if (settings.trail) {
+  if (settings.trail || wonAt !== null) { // always shown after a win
     // Current route is strong, explored dead ends are faint.
     for (const p of motion && motion.type === 'step' ? previousTrail : trail) {
       ctx.fillStyle = p.onRoute ? '#f783ac' : '#e6d9d3';
