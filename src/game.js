@@ -71,7 +71,7 @@ function startLevel() {
   motion = null;
   visited = new Map();
   trail = [];
-  seen = new Set();
+  seen = new Set(tilesAround(maze.goal));
   hint = [];
   wonAt = null;
   confetti = [];
@@ -79,17 +79,16 @@ function startLevel() {
   renderControls();
 }
 
+// Indexes of the tile and its 8 neighbours. Start, goal and player are never on the outer edge.
+function tilesAround({ x, y }) {
+  return [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => (y + dy) * maze.w + x + dx));
+}
+
 function arrive() {
   visited.set(player.y * maze.w + player.x, { ...player });
   const route = new Set([maze.start, ...findPath(maze, maze.start, player)].map((p) => p.y * maze.w + p.x));
-  justSeen = new Set();
-  for (let y = player.y - 1; y <= player.y + 1; y++) {
-    for (let x = player.x - 1; x <= player.x + 1; x++) {
-      const index = y * maze.w + x;
-      if (!seen.has(index)) justSeen.add(index);
-      seen.add(index);
-    }
-  }
+  justSeen = new Set(tilesAround(player).filter((index) => !seen.has(index)));
+  for (const index of justSeen) seen.add(index);
   previousTrail = trail;
   trail = [...visited].map(([index, p]) => ({ ...p, onRoute: route.has(index) }));
   const reached = hint.findIndex((t) => t.x === player.x && t.y === player.y);
@@ -321,10 +320,9 @@ function draw(now) {
   }
 
   const pulse = reducedMotion.matches ? 0 : Math.sin(now / 350);
-  const goalHidden = isHidden(maze.goal.x, maze.goal.y);
-  if (!goalHidden) drawStar(...center(maze.goal), s * (0.36 + 0.04 * pulse));
+  drawStar(...center(maze.goal), s * (0.36 + 0.04 * pulse));
   for (const tile of hint) {
-    if (!goalHidden && tile.x === maze.goal.x && tile.y === maze.goal.y) continue;
+    if (tile.x === maze.goal.x && tile.y === maze.goal.y) continue;
     drawArrow(...center(tile), s * 0.9, tile.dir);
   }
 

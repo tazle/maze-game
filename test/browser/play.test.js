@@ -114,8 +114,8 @@ test('explore mode shows only what has been seen, and everything after the win',
   const goal = await page.eval('maze.goal.y * maze.w + maze.goal.x');
   const total = await page.eval('maze.w * maze.h');
   let hidden = await covered();
-  assert.equal(hidden.length, total - 9);
-  assert.ok(hidden.includes(goal));
+  assert.equal(hidden.length, total - 18); // 3x3 around both the character and the star
+  assert.ok(!hidden.includes(goal));
 
   const route = await pathToGoal();
   for (const dir of route.slice(0, 5)) {
