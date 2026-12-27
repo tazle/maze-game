@@ -64,6 +64,25 @@ function findPath(maze, from, to) {
   return [];
 }
 
+// Indexes of a tile and its 8 neighbours. The tile must not be on the outer edge.
+function tilesAround(maze, { x, y }) {
+  return [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => (y + dy) * maze.w + x + dx));
+}
+
+// Indexes of the tiles visible from a position: straight ahead and to both sides until a wall,
+// one tile backwards. Corridors are seen with their side walls and openings.
+// Without a facing, all four directions are seen.
+function lookAround(maze, from, facing) {
+  const visible = new Set(tilesAround(maze, from));
+  for (const { dx, dy } of Object.values(DIRS)) {
+    if (facing && dx === -DIRS[facing].dx && dy === -DIRS[facing].dy) continue;
+    for (let x = from.x + dx, y = from.y + dy; isOpen(maze, x, y); x += dx, y += dy) {
+      for (const index of tilesAround(maze, { x, y })) visible.add(index);
+    }
+  }
+  return visible;
+}
+
 // --- Levels ------------------------------------------------------------
 // A level number always gives the same maze. Changing anything below, or the order of
 // random() calls in createMaze, changes every level.
@@ -113,5 +132,5 @@ function transpose(maze) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { DIRS, seededRandom, createMaze, createLevel, difficulty, transpose, isOpen, findPath };
+  module.exports = { DIRS, seededRandom, createMaze, createLevel, difficulty, transpose, isOpen, findPath, tilesAround, lookAround };
 }

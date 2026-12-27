@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const {
-  DIRS, seededRandom, createMaze, createLevel, difficulty, transpose, isOpen, findPath,
+  DIRS, seededRandom, createMaze, createLevel, difficulty, transpose, isOpen, findPath, lookAround,
 } = require('../src/maze.js');
 
 test('mazes are perfect and solvable', () => {
@@ -73,4 +73,23 @@ test('transposing keeps the level solvable with the same length', () => {
     findPath(flipped, flipped.start, flipped.goal).length,
     findPath(maze, maze.start, maze.goal).length,
   );
+});
+
+test('sight reaches walls ahead and to the sides, one tile back', () => {
+  const rows = [
+    '#########',
+    '#.......#',
+    '#.#.###.#',
+    '#.#.#...#',
+    '#########',
+  ];
+  const maze = { w: 9, h: 5, open: Uint8Array.from(rows.join(''), (c) => (c === '.' ? 1 : 0)) };
+  const seen = (facing) => {
+    const visible = lookAround(maze, { x: 3, y: 1 }, facing);
+    return rows.map((row, y) => [...row].map((c, x) => (visible.has(y * 9 + x) ? c : ' ')).join(''));
+  };
+  assert.deepEqual(seen('right'), ['  #######', '  ......#', '  #.###.#', '  #.#    ', '  ###    ']);
+  assert.deepEqual(seen('left'), ['#####    ', '#....    ', '#.#.#    ', '  #.#    ', '  ###    ']);
+  assert.deepEqual(seen('up'), ['#########', '#.......#', '#.#.###.#', '         ', '         ']);
+  assert.deepEqual(seen(null), ['#########', '#.......#', '#.#.###.#', '  #.#    ', '  ###    ']);
 });

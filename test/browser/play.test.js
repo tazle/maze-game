@@ -107,23 +107,26 @@ test('explore mode shows only what has been seen, and everything after the win',
     const tiles = [];
     for (let i = 0; i < maze.w * maze.h; i++) {
       const [r, g, b] = ctx.getImageData(ox + (i % maze.w) * s + 2, oy + Math.floor(i / maze.w) * s + 2, 1, 1).data;
-      if (r === 0xb3 && g === 0xc0 && b === 0xe8) tiles.push(i);
+      if (r === 0x16 && g === 0x1c && b === 0x33) tiles.push(i);
     }
     return tiles;
   })()`);
   const goal = await page.eval('maze.goal.y * maze.w + maze.goal.x');
   const total = await page.eval('maze.w * maze.h');
   let hidden = await covered();
-  assert.equal(hidden.length, total - 18); // 3x3 around both the character and the star
-  assert.ok(!hidden.includes(goal));
+  const visible = await page.eval('[...lookAround(maze, player, null), ...tilesAround(maze, maze.goal)]');
+  assert.equal(hidden.length, total - new Set(visible).size);
+  assert.ok(hidden.length > total / 3 && !hidden.includes(goal));
 
+  const initial = hidden.length;
   const route = await pathToGoal();
-  for (const dir of route.slice(0, 5)) {
+  for (const dir of route.slice(0, 9)) {
     await page.key(KEYS[dir]);
     const now = await covered();
-    assert.ok(now.length < hidden.length && now.every((i) => hidden.includes(i))); // seen stays seen
+    assert.ok(now.every((i) => hidden.includes(i))); // seen stays seen
     hidden = now;
   }
+  assert.ok(hidden.length < initial);
   await page.key('KeyH');
   await page.sleep(200);
   await page.screenshot('explore');
@@ -137,22 +140,24 @@ test('explore mode shows only what has been seen, and everything after the win',
 
 test('explore mode uncovers only after the character has arrived', async () => {
   await page.eval('goToLevel(9)');
-  const [dir] = await pathToGoal();
+  // [covered before the step, at the end of the slide, after arrival] for every step
   const counts = await page.eval(`(() => {
     settings.explore = true;
     let count = 0;
     const { fillRect } = ctx;
-    ctx.fillRect = function (...args) { if (ctx.fillStyle === '#b3c0e8') count++; fillRect.apply(this, args); };
+    ctx.fillRect = function (...args) { if (ctx.fillStyle === HIDDEN_COLOR) count++; fillRect.apply(this, args); };
     const at = (now) => { count = 0; draw(now); return count; };
-    const before = at(performance.now());
-    move('${dir}', false);
-    const { start } = motion;
-    const result = [before, at(start + STEP_ANIM_MS - 1), at(start + STEP_ANIM_MS)];
+    const result = findPath(maze, player, maze.goal).slice(0, -1).map(({ dir }) => {
+      const before = at(performance.now() + 1000);
+      move(dir, false);
+      const { start } = motion;
+      return [before, at(start + STEP_ANIM_MS - 1), at(start + STEP_ANIM_MS)];
+    });
     ctx.fillRect = fillRect;
     return result;
   })()`);
-  assert.equal(counts[1], counts[0]);
-  assert.ok(counts[2] < counts[0]);
+  assert.ok(counts.every(([before, sliding]) => sliding === before));
+  assert.ok(counts.some(([before, , arrived]) => arrived < before));
 });
 
 test('level and settings survive a reload', async () => {

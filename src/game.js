@@ -2,6 +2,7 @@ const HINT_STEPS = 10;
 const STEP_ANIM_MS = 140;
 const BUMP_ANIM_MS = 180;
 const WIN_PAUSE_MS = 900; // ignore presses right after the win
+const HIDDEN_COLOR = '#161c33';
 const DIR_COLORS = { up: '#2f7fd6', right: '#d9480f', down: '#2b8a3e', left: '#9c36b5' };
 const DIR_ANGLE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
 
@@ -71,7 +72,7 @@ function startLevel() {
   motion = null;
   visited = new Map();
   trail = [];
-  seen = new Set(tilesAround(maze.goal));
+  seen = new Set(tilesAround(maze, maze.goal));
   hint = [];
   wonAt = null;
   confetti = [];
@@ -79,16 +80,16 @@ function startLevel() {
   renderControls();
 }
 
-// Indexes of the tile and its 8 neighbours. Start, goal and player are never on the outer edge.
-function tilesAround({ x, y }) {
-  return [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => (y + dy) * maze.w + x + dx));
+// justSeen stays covered while the character is still sliding.
+function look() {
+  justSeen = new Set([...lookAround(maze, player, facing)].filter((index) => !seen.has(index)));
+  for (const index of justSeen) seen.add(index);
 }
 
 function arrive() {
   visited.set(player.y * maze.w + player.x, { ...player });
   const route = new Set([maze.start, ...findPath(maze, maze.start, player)].map((p) => p.y * maze.w + p.x));
-  justSeen = new Set(tilesAround(player).filter((index) => !seen.has(index)));
-  for (const index of justSeen) seen.add(index);
+  look();
   previousTrail = trail;
   trail = [...visited].map(([index, p]) => ({ ...p, onRoute: route.has(index) }));
   const reached = hint.findIndex((t) => t.x === player.x && t.y === player.y);
@@ -107,6 +108,7 @@ function move(dir, isRepeat) {
     // Bump once per press, don't nag while the key is held against a wall.
     if (!isRepeat) {
       motion = { type: 'bump', dir, start: performance.now() };
+      look(); // it turned towards the wall
       beep(130, 0.1);
     }
     return;
@@ -303,7 +305,7 @@ function draw(now) {
     return settings.explore && wonAt === null
       && (!seen.has(index) || (motion !== null && motion.type === 'step' && justSeen.has(index)));
   };
-  ctx.fillStyle = '#b3c0e8';
+  ctx.fillStyle = HIDDEN_COLOR;
   for (let y = 0; y < maze.h; y++) {
     for (let x = 0; x < maze.w; x++) {
       if (isHidden(x, y)) ctx.fillRect(ox + x * s, oy + y * s, s, s);
@@ -323,7 +325,13 @@ function draw(now) {
   drawStar(...center(maze.goal), s * (0.36 + 0.04 * pulse));
   for (const tile of hint) {
     if (tile.x === maze.goal.x && tile.y === maze.goal.y) continue;
-    drawArrow(...center(tile), s * 0.9, tile.dir);
+    if (isHidden(tile.x, tile.y)) { // light backing, the arrows are too dark for the cover
+      ctx.fillStyle = '#fffaf0';
+      ctx.beginPath();
+      ctx.arc(...center(tile), s * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawArrow(...center(tile), s * (isHidden(tile.x, tile.y) ? 0.75 : 0.9), tile.dir);
   }
 
   drawPlayer(...center({ x: player.x + offset.x, y: player.y + offset.y }), s);
