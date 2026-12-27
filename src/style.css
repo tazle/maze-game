@@ -37,11 +37,6 @@ button[aria-pressed="false"]:not(#hint) { background: #c9d3ee; opacity: 0.6; }
 
 main { grid-area: maze; position: relative; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-#next {
-  position: absolute; inset: 0; margin: auto;
-  width: 120px; height: 120px; border-radius: 50%;
-  background: #2b8a3e; color: #fff;
-}
 
 #dpad {
   grid-area: dpad; place-self: center;
@@ -58,13 +53,17 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 [data-dir].wanted { outline: 5px solid var(--c); animation: wanted 0.8s ease-in-out infinite alternate; }
 [data-dir].held { background: var(--c); }
 [data-dir].held svg { fill: #fff; }
+/* After a win, one big button in place of the arrows. */
+.won [data-dir] { visibility: hidden; }
+#next { grid-area: 1 / 1 / -1 / -1; width: 100%; height: 100%; border-radius: 50%; background: #2b8a3e; color: #fff; animation: next 0.6s ease-in-out infinite alternate; }
+@keyframes next { from { transform: scale(0.92); } }
 @keyframes wanted { to { outline-offset: 5px; } }
 
 @media (orientation: portrait) {
   body { grid-template: "header" auto "maze" minmax(0, 1fr) "dpad" auto / minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-dir].wanted { animation: none; }
+  [data-dir].wanted, #next { animation: none; }
 }
 
 /* Zoomed in by accident: let a pinch zoom back out. */

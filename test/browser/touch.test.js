@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { page, pathToGoal, steps, level } = require('./game.js');
+const { page, KEYS, pathToGoal, steps, level } = require('./game.js');
 
 test('on-screen d-pad moves, portrait layout', async () => {
   await page.resize(390, 844);
@@ -29,6 +29,27 @@ test('quick double taps act twice and never zoom', async () => {
   await page.sleep(400);
   assert.equal(await level(), 19); // no late duplicate clicks
   assert.deepEqual(await page.eval('[unprevented, visualViewport.scale]'), [0, 1]);
+});
+
+test('next button replaces the d-pad arrows and works by mouse and touch', async () => {
+  const winLevel = async () => {
+    for (const dir of await pathToGoal()) await page.key(KEYS[dir]);
+    await page.sleep(1000);
+  };
+  await winLevel();
+  await page.screenshot('next-landscape');
+  const arrows = () => page.eval('Object.values(padButtons).map((el) => getComputedStyle(el).visibility)');
+  assert.deepEqual(await arrows(), Array(4).fill('hidden'));
+  await page.click('#next');
+  assert.equal(await level(), 2);
+  assert.deepEqual(await arrows(), Array(4).fill('visible'));
+  await page.setMobile(390, 844);
+  await page.eval('startLevel()');
+  await winLevel();
+  await page.screenshot('next-portrait');
+  await page.tap('#next');
+  assert.equal(await level(), 3);
+  assert.equal(await page.eval('document.getElementById("next").hidden'), true);
 });
 
 test('version shows the build commit and current zoom', async () => {

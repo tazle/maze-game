@@ -127,6 +127,7 @@ function createInput({ onDir, onAction, onHeldChange }) {
       release(`touch${e.pointerId}`);
     };
     element.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return; // capturing would swallow its click
       e.preventDefault();
       element.setPointerCapture(e.pointerId);
       track(e);

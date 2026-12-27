@@ -197,6 +197,7 @@ function renderControls() {
   $('previous').disabled = settings.level === 1;
   $('hint').disabled = wonAt !== null;
   $('next').hidden = wonAt === null;
+  $('dpad').classList.toggle('won', wonAt !== null);
 }
 
 const padButtons = Object.fromEntries(
