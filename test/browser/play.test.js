@@ -160,6 +160,38 @@ test('explore mode uncovers only after the character has arrived', async () => {
   assert.ok(counts.some(([before, , arrived]) => arrived < before));
 });
 
+test('smile grows towards the star, fades when going back, and the win makes it jump', async () => {
+  const mood = () => page.eval('mood');
+  const route = await pathToGoal();
+  const opposite = { up: 'down', down: 'up', left: 'right', right: 'left' };
+  assert.equal(await mood(), 0);
+  await page.sleep(100);
+  await page.screenshot('face-serious');
+  let last = 0;
+  for (const dir of route.slice(0, -1)) {
+    await page.key(KEYS[dir]);
+    const now = await mood();
+    assert.ok(now > last);
+    last = now;
+  }
+  await page.key(KEYS[opposite[route.at(-2)]]);
+  assert.ok(await mood() < last);
+  await page.key(KEYS[route.at(-2)]);
+  await page.sleep(200);
+  await page.screenshot('face-near');
+  assert.equal(await page.eval('jumpHeight(performance.now())'), 0);
+  await page.key(KEYS[route.at(-1)]);
+  assert.equal(await mood(), 1);
+  const [landing, top, later] = await page.eval(`(() => {
+    const start = wonAt + STEP_ANIM_MS;
+    return [jumpHeight(start), jumpHeight(start + JUMP_MS / 2), jumpHeight(start + JUMPS * JUMP_MS)];
+  })()`);
+  assert.deepEqual([landing, later], [0, 0]);
+  assert.ok(top > 0.5);
+  await page.sleep(280);
+  await page.screenshot('face-jump');
+});
+
 test('level and settings survive a reload', async () => {
   await page.click('#skip');
   await page.click('#trail');

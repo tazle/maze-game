@@ -13,6 +13,7 @@ A calm maze game that teaches young kids to use cursor keys and a d-pad.
 - Explore mode, optional: the character sees ahead and to the sides until a wall, and one block
   back. The rest is dark. What has been seen stays visible, and so does the star.
 - Levels are numbered and seeded: level N is the same maze for everyone, always.
+- The character's smile grows on the way to the star, and it jumps for joy on arrival.
 - Difficulty rises gradually: bigger mazes, then longer and twistier routes.
 
 ## Help, always optional

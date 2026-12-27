@@ -1,6 +1,9 @@
 const HINT_STEPS = 10;
 const STEP_ANIM_MS = 140;
 const BUMP_ANIM_MS = 180;
+const JUMP_MS = 380;
+const JUMPS = 3;
+const JUMP_HEIGHT = 0.6; // tiles
 const WIN_PAUSE_MS = 900; // ignore presses right after the win
 const HIDDEN_COLOR = '#161c33';
 const DIR_COLORS = { up: '#2f7fd6', right: '#d9480f', down: '#2b8a3e', left: '#9c36b5' };
@@ -30,6 +33,8 @@ let trail; // [{x, y, onRoute}] for the current position
 let previousTrail; // shown until the character has slid to its new tile
 let seen; // Set of tile indexes seen so far, tracked also when explore mode is off
 let justSeen; // the ones to uncover when the character has slid to its new tile
+let mood; // 0 serious at the start or farther, 1 smiling at the star, by walking distance
+let previousMood; // blended into mood during a slide
 let hint; // remaining hinted tiles
 let wonAt; // timestamp or null
 let confetti;
@@ -72,6 +77,7 @@ function startLevel() {
   motion = null;
   visited = new Map();
   trail = [];
+  mood = 0;
   seen = new Set(tilesAround(maze, maze.goal));
   hint = [];
   wonAt = null;
@@ -90,6 +96,9 @@ function arrive() {
   visited.set(player.y * maze.w + player.x, { ...player });
   const route = new Set([maze.start, ...findPath(maze, maze.start, player)].map((p) => p.y * maze.w + p.x));
   look();
+  previousMood = mood;
+  const distance = (from) => findPath(maze, from, maze.goal).length;
+  mood = Math.max(0, 1 - distance(player) / distance(maze.start));
   previousTrail = trail;
   trail = [...visited].map(([index, p]) => ({ ...p, onRoute: route.has(index) }));
   const reached = hint.findIndex((t) => t.x === player.x && t.y === player.y);
@@ -245,7 +254,14 @@ function drawStar(cx, cy, radius) {
   ctx.fill();
 }
 
-function drawPlayer(cx, cy, size) {
+// Small jumps of joy on the star, starting when the last slide has ended.
+function jumpHeight(now) {
+  if (wonAt === null || reducedMotion.matches) return 0;
+  const t = (now - wonAt - STEP_ANIM_MS) / JUMP_MS;
+  return t > 0 && t < JUMPS ? Math.sin((t % 1) * Math.PI) * JUMP_HEIGHT : 0;
+}
+
+function drawPlayer(cx, cy, size, smile) {
   const r = size * 0.4;
   const look = facing ? DIRS[facing] : { dx: 0, dy: 0 };
   ctx.fillStyle = '#e64980';
@@ -255,9 +271,25 @@ function drawPlayer(cx, cy, size) {
   ctx.fillStyle = '#2b2140';
   for (const side of [-1, 1]) {
     ctx.beginPath();
-    ctx.arc(cx + (side * 0.35 + look.dx * 0.35) * r, cy + look.dy * 0.4 * r, r * 0.16, 0, Math.PI * 2);
+    ctx.arc(cx + (side * 0.35 + look.dx * 0.35) * r, cy + (look.dy * 0.3 - 0.14) * r, r * 0.16, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  const mx = cx + look.dx * 0.35 * r;
+  const my = cy + (0.36 + look.dy * 0.2) * r;
+  const corner = my - smile * 0.1 * r;
+  ctx.beginPath();
+  ctx.moveTo(mx - r * 0.32, corner);
+  ctx.quadraticCurveTo(mx, my + smile * 0.5 * r, mx + r * 0.32, corner);
+  if (wonAt !== null) { // open mouth
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#2b2140';
+  ctx.lineWidth = r * 0.1;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
 }
 
 function playerOffset(now) {
@@ -334,7 +366,9 @@ function draw(now) {
     drawArrow(...center(tile), s * (isHidden(tile.x, tile.y) ? 0.75 : 0.9), tile.dir);
   }
 
-  drawPlayer(...center({ x: player.x + offset.x, y: player.y + offset.y }), s);
+  const slid = motion && motion.type === 'step' ? (now - motion.start) / STEP_ANIM_MS : 1;
+  const smile = previousMood + (mood - previousMood) * Math.max(0, slid);
+  drawPlayer(...center({ x: player.x + offset.x, y: player.y + offset.y - jumpHeight(now) }), s, smile);
 
   if (wonAt !== null) {
     const t = (now - wonAt) / 1000;
