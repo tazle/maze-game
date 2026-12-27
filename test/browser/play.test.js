@@ -114,7 +114,10 @@ test('explore mode shows only what has been seen, and everything after the win',
   const goal = await page.eval('maze.goal.y * maze.w + maze.goal.x');
   const total = await page.eval('maze.w * maze.h');
   let hidden = await covered();
-  const visible = await page.eval('[...lookAround(maze, player, null), ...tilesAround(maze, maze.goal)]');
+  const visible = await page.eval(`(() => {
+    const { clear, glimpsed } = lookAround(maze, player, null);
+    return [...clear, ...glimpsed, ...tilesAround(maze, maze.goal)];
+  })()`);
   assert.equal(hidden.length, total - new Set(visible).size);
   assert.ok(hidden.length > total / 3 && !hidden.includes(goal));
 

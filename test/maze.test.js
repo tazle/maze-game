@@ -85,11 +85,17 @@ test('sight reaches walls ahead and to the sides, one tile back', () => {
   ];
   const maze = { w: 9, h: 5, open: Uint8Array.from(rows.join(''), (c) => (c === '.' ? 1 : 0)) };
   const seen = (facing) => {
-    const visible = lookAround(maze, { x: 3, y: 1 }, facing);
-    return rows.map((row, y) => [...row].map((c, x) => (visible.has(y * 9 + x) ? c : ' ')).join(''));
+    const { clear, glimpsed } = lookAround(maze, { x: 3, y: 1 }, facing);
+    return rows.map((row, y) => [...row].map((c, x) => {
+      const index = y * 9 + x;
+      if (clear.has(index)) return c;
+      if (!glimpsed.has(index)) return ' ';
+      return c === '.' ? '~' : '+';
+    }).join(''));
   };
-  assert.deepEqual(seen('right'), ['  #######', '  ......#', '  #.###.#', '  #.#    ', '  ###    ']);
-  assert.deepEqual(seen('left'), ['#####    ', '#....    ', '#.#.#    ', '  #.#    ', '  ###    ']);
-  assert.deepEqual(seen('up'), ['#########', '#.......#', '#.#.###.#', '         ', '         ']);
-  assert.deepEqual(seen(null), ['#########', '#.......#', '#.#.###.#', '  #.#    ', '  ###    ']);
+  // ~ and + are floor and wall that are only glimpsed: side openings and the walls behind them.
+  assert.deepEqual(seen('right'), ['  #######', '  ......#', '  #.###~+', '  #.#    ', '  ###    ']);
+  assert.deepEqual(seen('left'), ['#####    ', '#....    ', '+~#.#    ', '  #.#    ', '  ###    ']);
+  assert.deepEqual(seen('up'), ['#########', '#.......#', '+~#.###~+', '         ', '         ']);
+  assert.deepEqual(seen(null), ['#########', '#.......#', '+~#.###~+', '  #.#    ', '  ###    ']);
 });

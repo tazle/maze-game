@@ -69,18 +69,38 @@ function tilesAround(maze, { x, y }) {
   return [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => (y + dy) * maze.w + x + dx));
 }
 
-// Indexes of the tiles visible from a position: straight ahead and to both sides until a wall,
-// one tile backwards. Corridors are seen with their side walls and openings.
+// Tile indexes seen from a position: straight ahead and to both sides until a wall, and one tile
+// backwards. `clear` has the corridors and the walls along them. `glimpsed` has the side openings
+// and the walls behind those, which can't be seen properly from the corridor.
 // Without a facing, all four directions are seen.
 function lookAround(maze, from, facing) {
-  const visible = new Set(tilesAround(maze, from));
+  const clear = new Set([from.y * maze.w + from.x]);
+  const glimpsed = new Set();
   for (const { dx, dy } of Object.values(DIRS)) {
-    if (facing && dx === -DIRS[facing].dx && dy === -DIRS[facing].dy) continue;
-    for (let x = from.x + dx, y = from.y + dy; isOpen(maze, x, y); x += dx, y += dy) {
-      for (const index of tilesAround(maze, { x, y })) visible.add(index);
+    const isBack = facing && dx === -DIRS[facing].dx && dy === -DIRS[facing].dy;
+    const range = isBack ? 1 : Infinity;
+    let { x, y } = from;
+    let steps = 0;
+    while (steps < range && isOpen(maze, x + dx, y + dy)) {
+      x += dx;
+      y += dy;
+      steps++;
+      clear.add(y * maze.w + x);
+      for (const side of [-1, 1]) {
+        const [sx, sy] = [x + side * dy, y + side * dx];
+        (isOpen(maze, sx, sy) ? glimpsed : clear).add(sy * maze.w + sx);
+      }
+    }
+    if (steps === range) continue;
+    // The wall at the end and its corners.
+    clear.add((y + dy) * maze.w + x + dx);
+    for (const side of [-1, 1]) {
+      const [sx, sy] = [x + side * dy, y + side * dx];
+      (isOpen(maze, sx, sy) ? glimpsed : clear).add((sy + dy) * maze.w + sx + dx);
     }
   }
-  return visible;
+  for (const index of clear) glimpsed.delete(index);
+  return { clear, glimpsed };
 }
 
 // --- Levels ------------------------------------------------------------

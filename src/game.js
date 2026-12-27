@@ -5,7 +5,11 @@ const JUMP_MS = 380;
 const JUMPS = 3;
 const JUMP_HEIGHT = 0.6; // tiles
 const WIN_PAUSE_MS = 900; // ignore presses right after the win
+const UNSEEN = 0;
+const GLIMPSED = 1;
+const SEEN = 2;
 const HIDDEN_COLOR = '#161c33';
+const GLIMPSED_COLOR = 'rgba(22, 28, 51, 0.55)'; // over the normal tile, grays it out
 const DIR_COLORS = { up: '#2f7fd6', right: '#d9480f', down: '#2b8a3e', left: '#9c36b5' };
 const DIR_ANGLE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
 
@@ -31,8 +35,8 @@ let motion; // {type: 'step' | 'bump', dir, start}
 let visited; // Map tile index -> {x, y}
 let trail; // [{x, y, onRoute}] for the current position
 let previousTrail; // shown until the character has slid to its new tile
-let seen; // Set of tile indexes seen so far, tracked also when explore mode is off
-let justSeen; // the ones to uncover when the character has slid to its new tile
+let view; // Map tile index -> GLIMPSED or SEEN, tracked also when explore mode is off
+let previousView; // shown until the character has slid to its new tile
 let mood; // 0 serious at the start or farther, 1 smiling at the star, by walking distance
 let previousMood; // blended into mood during a slide
 let hint; // remaining hinted tiles
@@ -78,7 +82,7 @@ function startLevel() {
   visited = new Map();
   trail = [];
   mood = 0;
-  seen = new Set(tilesAround(maze, maze.goal));
+  view = new Map(tilesAround(maze, maze.goal).map((index) => [index, SEEN]));
   hint = [];
   wonAt = null;
   confetti = [];
@@ -86,15 +90,16 @@ function startLevel() {
   renderControls();
 }
 
-// justSeen stays covered while the character is still sliding.
 function look() {
-  justSeen = new Set([...lookAround(maze, player, facing)].filter((index) => !seen.has(index)));
-  for (const index of justSeen) seen.add(index);
+  const { clear, glimpsed } = lookAround(maze, player, facing);
+  for (const index of glimpsed) if (!view.has(index)) view.set(index, GLIMPSED);
+  for (const index of clear) view.set(index, SEEN);
 }
 
 function arrive() {
   visited.set(player.y * maze.w + player.x, { ...player });
   const route = new Set([maze.start, ...findPath(maze, maze.start, player)].map((p) => p.y * maze.w + p.x));
+  previousView = new Map(view);
   look();
   previousMood = mood;
   const distance = (from) => findPath(maze, from, maze.goal).length;
@@ -332,15 +337,16 @@ function draw(now) {
 
   const offset = playerOffset(now); // also ends a finished motion
   // Explore mode covers what hasn't been seen. Winning uncovers the whole maze.
-  const isHidden = (x, y) => {
-    const index = y * maze.w + x;
-    return settings.explore && wonAt === null
-      && (!seen.has(index) || (motion !== null && motion.type === 'step' && justSeen.has(index)));
-  };
-  ctx.fillStyle = HIDDEN_COLOR;
+  const currentView = motion && motion.type === 'step' ? previousView : view;
+  const visibility = (x, y) => (
+    settings.explore && wonAt === null ? currentView.get(y * maze.w + x) || UNSEEN : SEEN
+  );
   for (let y = 0; y < maze.h; y++) {
     for (let x = 0; x < maze.w; x++) {
-      if (isHidden(x, y)) ctx.fillRect(ox + x * s, oy + y * s, s, s);
+      const level = visibility(x, y);
+      if (level === SEEN) continue;
+      ctx.fillStyle = level === GLIMPSED ? GLIMPSED_COLOR : HIDDEN_COLOR;
+      ctx.fillRect(ox + x * s, oy + y * s, s, s);
     }
   }
   if (settings.trail) {
@@ -357,13 +363,14 @@ function draw(now) {
   drawStar(...center(maze.goal), s * (0.36 + 0.04 * pulse));
   for (const tile of hint) {
     if (tile.x === maze.goal.x && tile.y === maze.goal.y) continue;
-    if (isHidden(tile.x, tile.y)) { // light backing, the arrows are too dark for the cover
+    const isClear = visibility(tile.x, tile.y) === SEEN;
+    if (!isClear) { // light backing, the arrows are too dark for the cover
       ctx.fillStyle = '#fffaf0';
       ctx.beginPath();
       ctx.arc(...center(tile), s * 0.45, 0, Math.PI * 2);
       ctx.fill();
     }
-    drawArrow(...center(tile), s * (isHidden(tile.x, tile.y) ? 0.75 : 0.9), tile.dir);
+    drawArrow(...center(tile), s * (isClear ? 0.9 : 0.75), tile.dir);
   }
 
   const slid = motion && motion.type === 'step' ? (now - motion.start) / STEP_ANIM_MS : 1;
