@@ -95,6 +95,66 @@ test('trail dot appears only after the character has arrived', async () => {
   assert.deepEqual(dots, [1, 1, 1, 2]);
 });
 
+test('explore mode shows only what has been seen, and everything after the win', async () => {
+  await page.eval('goToLevel(9)');
+  await page.key('KeyE');
+  // Tiles drawn as covered, read back from the canvas; corners avoid the character and the star.
+  const covered = () => page.eval(`(() => {
+    draw(performance.now() + 1000);
+    const s = Math.floor(Math.min(canvas.width / maze.w, canvas.height / maze.h));
+    const ox = Math.floor((canvas.width - s * maze.w) / 2);
+    const oy = Math.floor((canvas.height - s * maze.h) / 2);
+    const tiles = [];
+    for (let i = 0; i < maze.w * maze.h; i++) {
+      const [r, g, b] = ctx.getImageData(ox + (i % maze.w) * s + 2, oy + Math.floor(i / maze.w) * s + 2, 1, 1).data;
+      if (r === 0xb3 && g === 0xc0 && b === 0xe8) tiles.push(i);
+    }
+    return tiles;
+  })()`);
+  const goal = await page.eval('maze.goal.y * maze.w + maze.goal.x');
+  const total = await page.eval('maze.w * maze.h');
+  let hidden = await covered();
+  assert.equal(hidden.length, total - 9);
+  assert.ok(hidden.includes(goal));
+
+  const route = await pathToGoal();
+  for (const dir of route.slice(0, 5)) {
+    await page.key(KEYS[dir]);
+    const now = await covered();
+    assert.ok(now.length < hidden.length && now.every((i) => hidden.includes(i))); // seen stays seen
+    hidden = now;
+  }
+  await page.key('KeyH');
+  await page.sleep(200);
+  await page.screenshot('explore');
+  await page.key('KeyE');
+  assert.equal((await covered()).length, 0);
+  await page.key('KeyE');
+  assert.deepEqual(await covered(), hidden); // remembered while off
+  await solve();
+  assert.equal((await covered()).length, 0);
+});
+
+test('explore mode uncovers only after the character has arrived', async () => {
+  await page.eval('goToLevel(9)');
+  const [dir] = await pathToGoal();
+  const counts = await page.eval(`(() => {
+    settings.explore = true;
+    let count = 0;
+    const { fillRect } = ctx;
+    ctx.fillRect = function (...args) { if (ctx.fillStyle === '#b3c0e8') count++; fillRect.apply(this, args); };
+    const at = (now) => { count = 0; draw(now); return count; };
+    const before = at(performance.now());
+    move('${dir}', false);
+    const { start } = motion;
+    const result = [before, at(start + STEP_ANIM_MS - 1), at(start + STEP_ANIM_MS)];
+    ctx.fillRect = fillRect;
+    return result;
+  })()`);
+  assert.equal(counts[1], counts[0]);
+  assert.ok(counts[2] < counts[0]);
+});
+
 test('level and settings survive a reload', async () => {
   await page.click('#skip');
   await page.click('#trail');

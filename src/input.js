@@ -46,6 +46,7 @@ function createInput({ onDir, onAction, onHeldChange }) {
     if (e.repeat) return;
     if (e.code === 'KeyH') onAction('hint');
     else if (e.code === 'KeyT') onAction('trail');
+    else if (e.code === 'KeyE') onAction('explore');
     else if (e.code === 'Space' || e.code === 'Enter') {
       if (e.target instanceof HTMLButtonElement) return; // let the focused button click
       e.preventDefault();
@@ -98,6 +99,7 @@ function createInput({ onDir, onAction, onHeldChange }) {
       edge(`${id}:b0`, down(0), () => onAction('confirm'));
       edge(`${id}:b1`, down(1), () => onAction('hint'));
       edge(`${id}:b2`, down(2), () => onAction('trail'));
+      edge(`${id}:b3`, down(3), () => onAction('explore'));
     }
   }
   addEventListener('gamepaddisconnected', (e) => {

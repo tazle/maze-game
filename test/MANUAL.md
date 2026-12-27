@@ -16,7 +16,8 @@ Log each run at the bottom.
 ## Gamepad (G), per pad and browser
 
 - G1: Connect the pad, press any button, then all four directions. Each moves the right way.
-- G2: Bottom face button opens the next level, right one hints, left one toggles the trail.
+- G2: Bottom face button opens the next level, right one hints, left one toggles the trail,
+  top one toggles explore mode.
 - G3: Disconnect while holding a direction. The character stops.
 
 ## Touch (T), on a real phone or tablet

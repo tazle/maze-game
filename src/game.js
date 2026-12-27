@@ -11,7 +11,7 @@ const ctx = canvas.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const SAVE_KEY = 'maze-game';
-const settings = { level: 1, trail: false, sound: true };
+const settings = { level: 1, trail: false, explore: false, sound: true };
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem(SAVE_KEY)));
 } catch { /* storage unavailable or corrupt: use defaults */ }
@@ -27,6 +27,8 @@ let motion; // {type: 'step' | 'bump', dir, start}
 let visited; // Map tile index -> {x, y}
 let trail; // [{x, y, onRoute}] for the current position
 let previousTrail; // shown until the character has slid to its new tile
+let seen; // Set of tile indexes seen so far, tracked also when explore mode is off
+let justSeen; // the ones to uncover when the character has slid to its new tile
 let hint; // remaining hinted tiles
 let wonAt; // timestamp or null
 let confetti;
@@ -69,6 +71,7 @@ function startLevel() {
   motion = null;
   visited = new Map();
   trail = [];
+  seen = new Set();
   hint = [];
   wonAt = null;
   confetti = [];
@@ -79,6 +82,14 @@ function startLevel() {
 function arrive() {
   visited.set(player.y * maze.w + player.x, { ...player });
   const route = new Set([maze.start, ...findPath(maze, maze.start, player)].map((p) => p.y * maze.w + p.x));
+  justSeen = new Set();
+  for (let y = player.y - 1; y <= player.y + 1; y++) {
+    for (let x = player.x - 1; x <= player.x + 1; x++) {
+      const index = y * maze.w + x;
+      if (!seen.has(index)) justSeen.add(index);
+      seen.add(index);
+    }
+  }
   previousTrail = trail;
   trail = [...visited].map(([index, p]) => ({ ...p, onRoute: route.has(index) }));
   const reached = hint.findIndex((t) => t.x === player.x && t.y === player.y);
@@ -153,6 +164,7 @@ function goToLevel(level) {
 const actions = {
   hint: toggleHint,
   trail: () => toggle('trail'),
+  explore: () => toggle('explore'),
   sound: () => toggle('sound'),
   previous: () => goToLevel(settings.level - 1),
   skip: () => goToLevel(settings.level + 1),
@@ -164,6 +176,7 @@ const actions = {
 
 function renderControls() {
   $('trail').setAttribute('aria-pressed', settings.trail);
+  $('explore').setAttribute('aria-pressed', settings.explore);
   $('sound').setAttribute('aria-pressed', settings.sound);
   $('level').textContent = settings.level;
   $('previous').disabled = settings.level === 1;
@@ -191,7 +204,7 @@ const input = createInput({
   },
 });
 input.bindPad($('dpad'));
-for (const id of ['hint', 'trail', 'sound', 'previous', 'skip', 'restart']) {
+for (const id of ['hint', 'trail', 'explore', 'sound', 'previous', 'skip', 'restart']) {
   $(id).addEventListener('click', () => {
     actions[id]();
     $(id).blur(); // so that a later space/enter doesn't re-trigger it
@@ -285,6 +298,18 @@ function draw(now) {
   }
 
   const offset = playerOffset(now); // also ends a finished motion
+  // Explore mode covers what hasn't been seen. Winning uncovers the whole maze.
+  const isHidden = (x, y) => {
+    const index = y * maze.w + x;
+    return settings.explore && wonAt === null
+      && (!seen.has(index) || (motion !== null && motion.type === 'step' && justSeen.has(index)));
+  };
+  ctx.fillStyle = '#b3c0e8';
+  for (let y = 0; y < maze.h; y++) {
+    for (let x = 0; x < maze.w; x++) {
+      if (isHidden(x, y)) ctx.fillRect(ox + x * s, oy + y * s, s, s);
+    }
+  }
   if (settings.trail) {
     // Current route is strong, explored dead ends are faint.
     for (const p of motion && motion.type === 'step' ? previousTrail : trail) {
@@ -296,9 +321,10 @@ function draw(now) {
   }
 
   const pulse = reducedMotion.matches ? 0 : Math.sin(now / 350);
-  drawStar(...center(maze.goal), s * (0.36 + 0.04 * pulse));
+  const goalHidden = isHidden(maze.goal.x, maze.goal.y);
+  if (!goalHidden) drawStar(...center(maze.goal), s * (0.36 + 0.04 * pulse));
   for (const tile of hint) {
-    if (tile.x === maze.goal.x && tile.y === maze.goal.y) continue;
+    if (!goalHidden && tile.x === maze.goal.x && tile.y === maze.goal.y) continue;
     drawArrow(...center(tile), s * 0.9, tile.dir);
   }
 

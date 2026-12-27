@@ -9,7 +9,9 @@ A calm maze game that teaches young kids to use cursor keys and a d-pad.
 - Find the way through the maze. That is the whole game.
 - No enemies, no combat, no timer, no way to lose.
 - Four directions, rectangular blocks, one press = one step. Holding repeats slowly.
-- The whole maze is visible from the start.
+- The whole maze is visible from the start, unless explore mode is on.
+- Explore mode, optional: only the blocks around the character are visible at first. What has been
+  seen stays visible. The star is hidden until found.
 - Levels are numbered and seeded: level N is the same maze for everyone, always.
 - Difficulty rises gradually: bigger mazes, then longer and twistier routes.
 
