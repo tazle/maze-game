@@ -274,14 +274,25 @@ function drawPlayer(cx, cy, size, smile) {
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#2b2140';
+  ctx.strokeStyle = '#2b2140';
+  ctx.lineWidth = r * 0.1;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
   for (const side of [-1, 1]) {
+    const ex = cx + (side * 0.35 + look.dx * 0.25) * r;
+    const ey = cy + (look.dy * 0.22 - 0.14) * r;
     ctx.beginPath();
-    ctx.arc(cx + (side * 0.35 + look.dx * 0.35) * r, cy + (look.dy * 0.3 - 0.14) * r, r * 0.16, 0, Math.PI * 2);
+    ctx.arc(ex, ey, r * 0.16, 0, Math.PI * 2);
     ctx.fill();
+    // Eyebrows: flat when serious, raised and arched when happy.
+    const by = ey - (0.28 + smile * 0.06) * r;
+    ctx.beginPath();
+    ctx.moveTo(ex - r * 0.15, by);
+    ctx.quadraticCurveTo(ex, by - smile * 0.2 * r, ex + r * 0.15, by);
+    ctx.stroke();
   }
-
-  const mx = cx + look.dx * 0.35 * r;
-  const my = cy + (0.36 + look.dy * 0.2) * r;
+  const mx = cx + look.dx * 0.25 * r;
+  const my = cy + (0.36 + look.dy * 0.16) * r;
   const corner = my - smile * 0.1 * r;
   ctx.beginPath();
   ctx.moveTo(mx - r * 0.32, corner);
@@ -290,10 +301,6 @@ function drawPlayer(cx, cy, size, smile) {
     ctx.closePath();
     ctx.fill();
   }
-  ctx.strokeStyle = '#2b2140';
-  ctx.lineWidth = r * 0.1;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
   ctx.stroke();
 }
 

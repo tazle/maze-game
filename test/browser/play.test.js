@@ -195,6 +195,19 @@ test('smile grows towards the star, fades when going back, and the win makes it 
   await page.screenshot('face-jump');
 });
 
+test('faces in all directions and moods, for a human look', async () => {
+  await page.eval(`(() => {
+    draw = () => {};
+    ctx.fillStyle = '#fffaf0';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    [null, 'up', 'right', 'down', 'left'].forEach((dir, col) => [0, 0.5, 1].forEach((smile, row) => {
+      facing = dir;
+      drawPlayer(80 + col * 150, 100 + row * 170, 170, smile);
+    }));
+  })()`);
+  await page.screenshot('faces');
+});
+
 test('level and settings survive a reload', async () => {
   await page.click('#skip');
   await page.click('#trail');
