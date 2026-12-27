@@ -19,7 +19,7 @@ const ctx = canvas.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const SAVE_KEY = 'maze-game';
-const settings = { level: 1, trail: false, explore: false, sound: true };
+const settings = { level: 1, trail: false, explore: false, arrows: true, sound: true };
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem(SAVE_KEY)));
 } catch { /* storage unavailable or corrupt: use defaults */ }
@@ -176,10 +176,25 @@ function goToLevel(level) {
   startLevel();
 }
 
+// Older Safari has only the prefixed names. Where neither exists, the button stays hidden.
+const root = document.documentElement;
+const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+const enterFullscreen = root.requestFullscreen || root.webkitRequestFullscreen;
+const exitFullscreen = document.exitFullscreen || document.webkitExitFullscreen;
+function toggleFullscreen() {
+  if (!enterFullscreen) return;
+  const done = fullscreenElement() ? exitFullscreen.call(document) : enterFullscreen.call(root);
+  if (done) done.catch(() => {}); // refused by the browser: stay as is
+}
+$('fullscreen').hidden = !(enterFullscreen && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => renderControls());
+
 const actions = {
   hint: toggleHint,
   trail: () => toggle('trail'),
   explore: () => toggle('explore'),
+  arrows: () => toggle('arrows'),
+  fullscreen: toggleFullscreen,
   sound: () => toggle('sound'),
   previous: () => goToLevel(settings.level - 1),
   skip: () => goToLevel(settings.level + 1),
@@ -192,6 +207,9 @@ const actions = {
 function renderControls() {
   $('trail').setAttribute('aria-pressed', settings.trail);
   $('explore').setAttribute('aria-pressed', settings.explore);
+  $('arrows').setAttribute('aria-pressed', settings.arrows);
+  document.body.classList.toggle('no-arrows', !settings.arrows);
+  $('fullscreen').setAttribute('aria-pressed', Boolean(fullscreenElement()));
   $('sound').setAttribute('aria-pressed', settings.sound);
   $('level').textContent = settings.level;
   $('previous').disabled = settings.level === 1;
@@ -220,7 +238,7 @@ const input = createInput({
   },
 });
 input.bindPad($('dpad'));
-for (const id of ['hint', 'trail', 'explore', 'sound', 'previous', 'skip', 'restart']) {
+for (const id of ['hint', 'trail', 'explore', 'arrows', 'fullscreen', 'sound', 'previous', 'skip', 'restart']) {
   $(id).addEventListener('click', () => {
     actions[id]();
     $(id).blur(); // so that a later space/enter doesn't re-trigger it

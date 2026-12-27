@@ -47,6 +47,8 @@ function createInput({ onDir, onAction, onHeldChange }) {
     if (e.code === 'KeyH') onAction('hint');
     else if (e.code === 'KeyT') onAction('trail');
     else if (e.code === 'KeyE') onAction('explore');
+    else if (e.code === 'KeyP') onAction('arrows');
+    else if (e.code === 'KeyF') onAction('fullscreen');
     else if (e.code === 'Space' || e.code === 'Enter') {
       if (e.target instanceof HTMLButtonElement) return; // let the focused button click
       e.preventDefault();

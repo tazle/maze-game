@@ -52,6 +52,51 @@ test('next button replaces the d-pad arrows and works by mouse and touch', async
   assert.equal(await page.eval('document.getElementById("next").hidden'), true);
 });
 
+const allButtonsFit = () => page.eval(`[...document.querySelectorAll('button, [data-dir]')]
+  .filter((el) => el.getClientRects().length).every((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width >= 40 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+  })`);
+
+test('arrows can be hidden: the maze grows and a win can still be tapped onwards', async () => {
+  await page.setMobile(390, 844);
+  await page.sleep(100);
+  const height = () => page.eval('canvas.clientHeight');
+  const before = await height();
+  await page.tap('#arrows');
+  assert.ok(await height() > before + 100);
+  await page.reload();
+  assert.equal(await page.eval('document.getElementById("dpad").getClientRects().length'), 0);
+  const full = await height();
+  for (const dir of await pathToGoal()) await page.key(KEYS[dir]);
+  await page.sleep(1000);
+  await page.screenshot('no-arrows');
+  assert.equal(await height(), full); // no layout jump
+  assert.equal(await allButtonsFit(), true);
+  await page.tap('#next');
+  assert.equal(await level(), 2);
+  await page.key('KeyP');
+  assert.equal(await height(), before);
+});
+
+test('full screen can be switched on and off', async () => {
+  const state = () => page.eval('[Boolean(document.fullscreenElement), document.getElementById("fullscreen").getAttribute("aria-pressed")]');
+  await page.click('#fullscreen');
+  await page.sleep(300);
+  assert.deepEqual(await state(), [true, 'true']);
+  await page.click('#fullscreen');
+  await page.sleep(300);
+  assert.deepEqual(await state(), [false, 'false']);
+});
+
+test('all buttons fit on narrow and low phones', async () => {
+  for (const [width, height] of [[360, 640], [390, 844], [667, 375], [780, 360]]) {
+    await page.setMobile(width, height);
+    await page.sleep(100);
+    assert.equal(await allButtonsFit(), true, `${width}x${height}`);
+  }
+});
+
 test('version shows the build commit and current zoom', async () => {
   await page.setMobile(390, 844);
   await page.sleep(100);

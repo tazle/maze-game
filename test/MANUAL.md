@@ -27,6 +27,8 @@ Log each run at the bottom.
 - T4: iOS Safari: tap arrows and buttons fast, also two at once. The page never zooms.
 - T6: iOS Safari: if the page is zoomed in, a reload or a pinch brings it back.
 - T5: iOS Safari: sound works using only the on-screen d-pad (silent switch off).
+- T7: Full screen on Mac and iPad: enter, play with keys and touch, leave. On iPhone the button may
+  be missing; adding the page to the Home Screen gives the same.
 - T3: Rotate the device mid-level. Progress stays and the maze still fits.
 
 ## With a child (C)
